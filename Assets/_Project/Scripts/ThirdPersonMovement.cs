@@ -3,8 +3,13 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterController))]
 public class ThirdPersonMovement : MonoBehaviour
 {
+    [Header("Movement")]
     public float moveSpeed = 5f;
-    public float rotationSpeed = 10f;
+
+    [Header("Rotation")]
+    public float mouseSensitivity = 200f;
+
+    [Header("Gravity")]
     public float gravity = -9.81f;
 
     private CharacterController controller;
@@ -13,12 +18,22 @@ public class ThirdPersonMovement : MonoBehaviour
     void Awake()
     {
         controller = GetComponent<CharacterController>();
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     void Update()
     {
+        HandleRotation();
         HandleMovement();
         ApplyGravity();
+    }
+
+    void HandleRotation()
+    {
+        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
+        transform.Rotate(Vector3.up * mouseX);
     }
 
     void HandleMovement()
@@ -26,21 +41,8 @@ public class ThirdPersonMovement : MonoBehaviour
         float h = Input.GetAxis("Horizontal");
         float v = Input.GetAxis("Vertical");
 
-        Vector3 input = new Vector3(h, 0f, v);
-
-        if (input.magnitude >= 0.1f)
-        {
-            Vector3 moveDir = Quaternion.Euler(0, Camera.main.transform.eulerAngles.y, 0) * input;
-
-            controller.Move(moveDir.normalized * moveSpeed * Time.deltaTime);
-
-            Quaternion targetRotation = Quaternion.LookRotation(moveDir);
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation,
-                targetRotation,
-                rotationSpeed * Time.deltaTime
-            );
-        }
+        Vector3 move = transform.right * h + transform.forward * v;
+        controller.Move(move * moveSpeed * Time.deltaTime);
     }
 
     void ApplyGravity()
