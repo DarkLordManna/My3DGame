@@ -4,21 +4,27 @@ using UnityEngine;
 public class ThirdPersonMovement : MonoBehaviour
 {
     [Header("Movement")]
-    public float moveSpeed = 5f;
+    public float walkSpeed = 5f;
+    public float sprintSpeed = 8f;
+
+    [Header("Jump")]
+    public float jumpForce = 7f;
+    public float gravity = -30f;
+    public float earlyFallMultiplier = 2.5f;
+    public float coyoteTime = 0.15f;
 
     [Header("Rotation")]
     public float mouseSensitivity = 200f;
 
-    [Header("Gravity")]
-    public float gravity = -9.81f;
-
     private CharacterController controller;
     private Vector3 velocity;
+
+    private float lastGroundedTime;
+    private bool jumpConsumed;
 
     void Awake()
     {
         controller = GetComponent<CharacterController>();
-
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -27,6 +33,8 @@ public class ThirdPersonMovement : MonoBehaviour
     {
         HandleRotation();
         HandleMovement();
+        HandleGroundTracking();
+        HandleJump();
         ApplyGravity();
     }
 
@@ -41,16 +49,45 @@ public class ThirdPersonMovement : MonoBehaviour
         float h = Input.GetAxis("Horizontal");
         float v = Input.GetAxis("Vertical");
 
+        float speed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
         Vector3 move = transform.right * h + transform.forward * v;
-        controller.Move(move * moveSpeed * Time.deltaTime);
+
+        controller.Move(move * speed * Time.deltaTime);
+    }
+
+    void HandleGroundTracking()
+    {
+        if (controller.isGrounded)
+        {
+            lastGroundedTime = Time.time;
+            jumpConsumed = false;
+
+            if (velocity.y < 0)
+                velocity.y = -5f; // hard ground snap
+        }
+    }
+
+    void HandleJump()
+    {
+        bool canJump =
+            !jumpConsumed &&
+            (Time.time - lastGroundedTime) <= coyoteTime;
+
+        if (Input.GetButtonDown("Jump") && canJump)
+        {
+            velocity.y = jumpForce;
+            jumpConsumed = true;
+        }
     }
 
     void ApplyGravity()
     {
-        if (controller.isGrounded && velocity.y < 0)
-            velocity.y = -2f;
+        // Apply stronger gravity immediately after jump
+        if (velocity.y > 0)
+            velocity.y += gravity * earlyFallMultiplier * Time.deltaTime;
+        else
+            velocity.y += gravity * Time.deltaTime;
 
-        velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
     }
 }
