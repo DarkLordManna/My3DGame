@@ -22,12 +22,15 @@ public class PlayerController : MonoBehaviour
     [Header("Camera Pitch Clamp")]
     public float minPitch = -10f;
     public float maxPitch = 20f;
+    private Animator animator;
 
 
 
     void Start()
     {
         controller = GetComponent<CharacterController>();
+        animator = GetComponentInChildren<Animator>();
+
 
         // Lock and hide cursor
         Cursor.lockState = CursorLockMode.Locked;
@@ -46,6 +49,8 @@ public class PlayerController : MonoBehaviour
         HandleMovement();
         HandleJump();
         ApplyGravity();
+        UpdateAnimator();
+
 
         // Move the character
         controller.Move(velocity * Time.deltaTime);
@@ -114,4 +119,15 @@ public class PlayerController : MonoBehaviour
         else
             velocity.y += fastFallGravity * Time.deltaTime;
     }
+    void UpdateAnimator()
+    {
+        Vector3 horizontalVel = new Vector3(velocity.x, 0, velocity.z);
+        float speedPercent = horizontalVel.magnitude / moveSpeed;
+
+        animator.SetFloat("Speed", speedPercent);
+        animator.SetFloat("VerticalVelocity", velocity.y);
+        animator.SetBool("IsGrounded", controller.isGrounded);
+    }
+
+
 }
